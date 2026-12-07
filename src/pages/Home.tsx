@@ -1,6 +1,6 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, Flame, Gift, Tag, Trophy, Users } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarDays, Flame, Gift, Pause, Play, Tag, Trophy, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { DealCard, HypeCard, RankPoster, SignalChips, UpcomingCard } from '../components/cards'
 import { useOpenGame } from '../components/GameSheet'
@@ -57,19 +57,37 @@ function Hero({ slides }: { slides: Slide[] }) {
   const open = useOpenGame()
   const reduce = useReducedMotion()
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
+  // Pausa escolhida pela pessoa (botão). Quem pede menos movimento já começa com o carrossel parado.
+  const [stopped, setStopped] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  // Pausa temporária enquanto o mouse ou o foco estão no carrossel.
+  const [hold, setHold] = useState(false)
+  const paused = stopped || hold
   const i = index % slides.length
   const slide = slides[i]
   const go = (n: number) => setIndex((n + slides.length) % slides.length)
   const act = () => slide.gameKey && open(slide.gameKey)
+  const toggle = () => {
+    setStopped((s) => !s)
+    // o clique vale mais que a pausa por mouse/foco: "Retomar" volta a girar mesmo com o cursor em cima
+    setHold(false)
+  }
+
+  // Com menos movimento, a barra de progresso não anima; a troca (se retomada) usa um temporizador.
+  useEffect(() => {
+    if (!reduce || paused || slides.length < 2) return
+    const t = setTimeout(() => setIndex((n) => (n + 1) % slides.length), SLIDE_MS)
+    return () => clearTimeout(t)
+  }, [reduce, paused, index, slides.length])
 
   return (
     <section
       className="relative isolate overflow-clip rounded-[28px] border border-white/10 bg-[#0b0c10] text-white shadow-[0_50px_110px_-55px_rgb(0_0_0/0.95)] sm:rounded-[36px]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onFocusCapture={() => setHold(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHold(false)
+      }}
       aria-roledescription="carrossel"
       aria-label="Destaques"
     >
@@ -115,7 +133,8 @@ function Hero({ slides }: { slides: Slide[] }) {
           </AnimatePresence>
         </div>
 
-        <div className="order-2 flex min-h-[300px] flex-col justify-center lg:order-1 lg:min-h-[392px]">
+        {/* Padrão de carrossel da W3C: só anuncia a troca de slide quando ela não é automática */}
+        <div className="order-2 flex min-h-[300px] flex-col justify-center lg:order-1 lg:min-h-[392px]" aria-live={paused ? 'polite' : 'off'}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={slide.id}
@@ -163,8 +182,9 @@ function Hero({ slides }: { slides: Slide[] }) {
         </div>
       </div>
 
-      {/* Abas com barra de progresso */}
-      <div className="flex gap-2 px-4 pb-4 sm:px-8 sm:pb-7 lg:px-12" role="tablist" aria-label="Escolher destaque">
+      {/* Abas com barra de progresso + botão de pausar (WCAG 2.2.2) */}
+      <div className="flex items-end gap-3 px-4 pb-4 sm:gap-4 sm:px-8 sm:pb-7 lg:px-12">
+      <div className="flex min-w-0 flex-1 gap-2" role="tablist" aria-label="Escolher destaque">
         {slides.map((s, n) => (
           <button key={s.id} type="button" role="tab" aria-selected={n === i} aria-label={s.tab} onClick={() => go(n)} className="group/tab min-w-0 flex-1 py-1 text-left">
             <span
@@ -193,6 +213,17 @@ function Hero({ slides }: { slides: Slide[] }) {
             </span>
           </button>
         ))}
+      </div>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-pressed={stopped}
+          aria-label={stopped ? 'Retomar a troca automática de destaques' : 'Pausar a troca automática de destaques'}
+          title={stopped ? 'Retomar' : 'Pausar'}
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/20 backdrop-blur-md transition-colors duration-200 hover:bg-white/20 focus-visible:outline-white"
+        >
+          {stopped ? <Play className="size-3.5 translate-x-px" fill="currentColor" /> : <Pause className="size-3.5" fill="currentColor" />}
+        </button>
       </div>
     </section>
   )
