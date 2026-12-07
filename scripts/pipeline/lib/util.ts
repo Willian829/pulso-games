@@ -10,29 +10,34 @@ export const DATA_DIR = join(ROOT, 'public', 'data')
  * ("Cyberpunk 2077: Ultimate Edition" → "cyberpunk 2077").
  */
 export function gameKey(name: string): string {
-  let s = name
+  const base = name
+    // ™ ® © saem antes do NFKD, que transformaria "™" em "TM" ("EA SPORTS™" → "ea sportstm")
+    .replace(/[™®©℠]/g, '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[™®©℠]/g, '')
     .replace(/&nbsp;|\u00a0/g, ' ')
     .replace(/\((?:windows|pc|ps4|ps5|xbox[^)]*|prévia do jogo|previa do jogo|game preview|early access)\)/g, ' ')
     .replace(/\b(?:ps4\s*(?:e|&|and|\/)\s*ps5|ps5\s*(?:e|&|and|\/)\s*ps4|ps4|ps5)\b/g, ' ')
     .replace(/\bpara\s+xbox.*$/g, ' ')
     .replace(/\bfor\s+xbox.*$/g, ' ')
     .replace(/\bxbox series x\s*\|?\s*s\b/g, ' ')
+    // Prefixo da Xbox Store: "Edição Ultimate do EA SPORTS FC 27" → "ea sports fc 27"
+    .replace(/^\s*edicao\s+[\w ]+?\s+d[oa]\s+/, '')
   // Remove sufixos de edição: "- Deluxe Edition", "Edição Definitiva", "Standard Edition" etc.
-  s = s
+  const s = base
     .replace(
-      /[\s:\-–—]*(?:(?:digital\s+)?(?:standard|deluxe|ultimate|gold|premium|complete|definitive|game of the year|goty|enhanced|collector'?s|digital|special|launch|cross-gen|vault|super deluxe|anniversary)\s+edition|edicao\s+(?:padrao|deluxe|ultimate|definitiva|completa|gold|premium|digital deluxe|cofre|especial|do colecionador)|edicao ultimate do|bundle|pacote)\b.*$/g,
+      /[\s:\-–—]*(?:(?:digital\s+)?(?:standard|deluxe|ultimate|gold|premium|complete|definitive|game of the year|goty|enhanced|collector'?s|digital|special|launch|cross-gen|vault|super deluxe|anniversary)\s+edition|edicao\s+(?:padrao|deluxe|ultimate|definitiva|completa|gold|premium|digital deluxe|cofre|especial|do colecionador)|bundle|pacote)\b.*$/g,
       '',
     )
-    .replace(/^edicao\s+\w+\s+do\s+/, '')
-    .replace(/['’`"]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ')
-  return s || name.toLowerCase().trim()
+  const clean = (t: string) =>
+    t
+      .replace(/['’`"]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .replace(/\s+/g, ' ')
+  // Se o nome inteiro for um "sufixo" (ex.: "Bundle"), fica com a versão sem os cortes
+  return clean(s) || clean(base) || name.toLowerCase().trim()
 }
 
 /** Slug amigável para URLs. */

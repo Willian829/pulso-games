@@ -92,6 +92,21 @@ npm run dev
 
 `npm run data` coleta tudo de novo (leva cerca de 2 minutos) e grava em `public/data/`. Para testar as fontes opcionais, copie `.env.example` para `.env` e preencha as chaves. `npm run build` gera o site final em `dist/`.
 
+```bash
+npm test
+```
+
+`npm test` roda os testes automatizados (Vitest) das partes que mais quebram quando uma fonte muda de formato: a chave que cruza o mesmo jogo entre lojas, a leitura das tabelas da Wikipedia e das premiações, os links das lojas e a formatação de datas e preços.
+
+## Como contribuir
+
+1. Abra ou escolha uma [issue](https://github.com/Willian829/pulso-games/issues) descrevendo o problema ou a melhoria.
+2. Crie uma branch a partir da `main` (por exemplo, `fix/links-xbox`) e faça a mudança.
+3. Rode `npm run typecheck`, `npm test` e `npm run build` antes de enviar.
+4. Abra um pull request com `Closes #N` na descrição, para a issue fechar sozinha no merge.
+
+Todo pull request passa pelo workflow **Verificação** (`.github/workflows/ci.yml`), que confere tipos, testes e build sem publicar nada. O site só é publicado depois do merge na `main`.
+
 ## Estrutura
 
 ```
