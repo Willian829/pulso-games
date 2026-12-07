@@ -33,10 +33,10 @@ export interface GameProfile {
 
 export function normalize(s: string) {
   return s
+    .replace(/[™®©]/g, '') // antes do NFKD, que transformaria "™" em "TM"
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[™®©]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 }
